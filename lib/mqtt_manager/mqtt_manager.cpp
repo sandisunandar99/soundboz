@@ -1,5 +1,5 @@
 #include <Arduino.h>
-#include <ESP8266WiFi.h>
+#include <WiFi.h>
 #include <WiFiClientSecure.h>
 #include <PubSubClient.h>
 #include "mqtt_manager.h"
@@ -43,7 +43,6 @@ emyPxgcYxn/eR44/KJ4EBs+lVDR3veyJm+kXQ99b21/+jh5Xos1AnX5iItreGCc=
 )PEM";
 
 static WiFiClientSecure secureClient;
-static BearSSL::X509List caCert(ISRG_ROOT_X1);
 static PubSubClient mqttClient(secureClient);
 static unsigned long lastReconnectAttempt = 0;
 
@@ -73,12 +72,12 @@ static bool connectMQTT()
 
 void initMQTT()
 {
-    secureClient.setTrustAnchors(&caCert);
-    secureClient.setTimeout(15000); // handshake TLS BearSSL bisa lambat di ESP8266
+    secureClient.setCACert(ISRG_ROOT_X1);
+    secureClient.setTimeout(15000); // handshake TLS bisa lambat di beberapa device
     mqttClient.setServer(MQTT_BROKER, MQTT_PORT);
     mqttClient.setCallback(mqttCallback);
 
-    // BearSSL menolak cert bila jam perangkat "tahun 1970" — sync NTP dulu.
+    // Sync NTP dulu — device jam bisa "tahun 1970"
     configTime(0, 0, "pool.ntp.org", "time.nist.gov");
     Serial.print("[MQTT] Menunggu sync NTP");
     unsigned long start = millis();
