@@ -2,7 +2,11 @@
 #include <WiFi.h>
 #include <WiFiClientSecure.h>
 #include <PubSubClient.h>
+#include <cJSON.h>
+#include <ctype.h>
+#include <strings.h>
 #include "mqtt_manager.h"
+#include "audio_manager.h"
 #include "config.h"
 #include "secrets.h"
 
@@ -48,13 +52,98 @@ static unsigned long lastReconnectAttempt = 0;
 
 static void mqttCallback(char* topic, byte* payload, unsigned int length)
 {
+    char msg[MQTT_BUFFER_SIZE + 1];
+    unsigned int copyLen = (length < MQTT_BUFFER_SIZE) ? length : MQTT_BUFFER_SIZE;
+    memcpy(msg, payload, copyLen);
+    msg[copyLen] = '\0';
+
+    char* start = msg;
+    while (*start && isspace((unsigned char)*start)) start++;
+    char* end = start + strlen(start);
+    while (end > start && isspace((unsigned char)*(end - 1)))
+    {
+        *(--end) = '\0';
+    }
+
     Serial.print("[MQTT] Pesan di ");
     Serial.print(topic);
     Serial.print(": ");
-    for (unsigned int i = 0; i < length && i < 128; i++)
-        Serial.print((char)payload[i]);
-    Serial.println();
-    // TODO(soundboz): aksi command (mis. putar suara) di sini — logika audio belum ada
+    Serial.println(start);
+
+    if (strcmp(topic, MQTT_TOPIC_CMD) != 0 || *start == '\0')
+        return;
+
+    // Shortcut non-JSON untuk tes cepat
+    if (strcasecmp(start, "beep") == 0)
+    {
+        audioPlayBeep();
+        return;
+    }
+
+    cJSON* root = cJSON_Parse(start);
+    if (!root || !cJSON_IsObject(root))
+    {
+        Serial.println("[MQTT][WARN] Payload bukan JSON object valid");
+        if (root) cJSON_Delete(root);
+        return;
+    }
+
+    const cJSON* rpItem = cJSON_GetObjectItemCaseSensitive(root, "rp");
+    if (cJSON_IsString(rpItem) && rpItem->valuestring != nullptr)
+    {
+        Serial.printf("[MQTT] Nominal Rp: %s\n", rpItem->valuestring);
+    }
+    else if (cJSON_IsNumber(rpItem))
+    {
+        Serial.printf("[MQTT] Nominal Rp: %.0f\n", rpItem->valuedouble);
+    }
+
+    const char* lang = "id";
+    const cJSON* langItem = cJSON_GetObjectItemCaseSensitive(root, "lang");
+    if (cJSON_IsString(langItem) && langItem->valuestring && langItem->valuestring[0] != '\0')
+    {
+        lang = langItem->valuestring;
+    }
+
+    bool handled = false;
+
+    const cJSON* beepItem = cJSON_GetObjectItemCaseSensitive(root, "beep");
+    if (cJSON_IsBool(beepItem) && cJSON_IsTrue(beepItem))
+    {
+        audioPlayBeep();
+        handled = true;
+    }
+    else if (cJSON_IsObject(beepItem))
+    {
+        const cJSON* freqItem = cJSON_GetObjectItemCaseSensitive(beepItem, "freq");
+        const cJSON* msItem = cJSON_GetObjectItemCaseSensitive(beepItem, "ms");
+        int freq = cJSON_IsNumber(freqItem) ? freqItem->valueint : 1000;
+        int ms = cJSON_IsNumber(msItem) ? msItem->valueint : 200;
+        audioPlayBeep(freq, ms);
+        handled = true;
+    }
+
+    // Urutan pemutaran: url (MP3 intro/jingle) dulu, lalu text (TTS)
+    const cJSON* urlItem = cJSON_GetObjectItemCaseSensitive(root, "url");
+    if (cJSON_IsString(urlItem) && urlItem->valuestring && urlItem->valuestring[0] != '\0')
+    {
+        audioPlayMp3Url(urlItem->valuestring);
+        handled = true;
+    }
+
+    const cJSON* textItem = cJSON_GetObjectItemCaseSensitive(root, "text");
+    if (cJSON_IsString(textItem) && textItem->valuestring && textItem->valuestring[0] != '\0')
+    {
+        audioSpeak(textItem->valuestring, lang);
+        handled = true;
+    }
+
+    if (!handled)
+    {
+        Serial.println("[MQTT][WARN] JSON tidak berisi aksi audio (url/text/beep)");
+    }
+
+    cJSON_Delete(root);
 }
 
 static bool connectMQTT()
@@ -74,6 +163,7 @@ void initMQTT()
 {
     secureClient.setCACert(ISRG_ROOT_X1);
     secureClient.setTimeout(15000); // handshake TLS bisa lambat di beberapa device
+    mqttClient.setBufferSize(MQTT_BUFFER_SIZE);
     mqttClient.setServer(MQTT_BROKER, MQTT_PORT);
     mqttClient.setCallback(mqttCallback);
 

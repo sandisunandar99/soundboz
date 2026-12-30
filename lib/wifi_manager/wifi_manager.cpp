@@ -12,6 +12,8 @@ void initWiFi()
     digitalWrite(LED_BUILTIN, HIGH);
 
     WiFi.mode(WIFI_STA);
+    WiFi.setSleep(true);
+    WiFi.setTxPower(WIFI_POWER_8_5dBm);
     WiFi.disconnect();
     delay(100);
 

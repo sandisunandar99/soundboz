@@ -9,3 +9,19 @@
 #define MQTT_TOPIC_STATUS "soundboz/status"
 #define MQTT_TOPIC_CMD "soundboz/cmd"
 #define MQTT_RECONNECT_INTERVAL 5000
+#define MQTT_BUFFER_SIZE 512
+
+// MAX98357A I2S pins (identik dengan beep-test-max98357a)
+#define I2S_BCLK 4
+#define I2S_LRC 5
+#define I2S_DIN 6
+
+// Konfigurasi Audio MAX98357A
+#define AUDIO_DEFAULT_SAMPLE_RATE 44100
+#define AUDIO_TASK_STACK_SIZE 24576
+#define AUDIO_TASK_PRIORITY 5
+#define AUDIO_QUEUE_LENGTH 8
+#define AUDIO_MAX_RAM_BYTES 131072
+#define AUDIO_HTTP_TIMEOUT_MS 10000
+#define AUDIO_TTS_HOST "translate.google.com"
+#define AUDIO_DEFAULT_MP3_HOST "file-dev.sunandar.web.id"
