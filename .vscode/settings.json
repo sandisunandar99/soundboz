@@ -1,0 +1,6 @@
+{
+    "clangd.arguments": [
+        "--query-driver=/Users/sandisunandar/.platformio/packages/toolchain-*/bin/*,/Users/sandisunandar/.platformio/packages/tool-*/bin/*",
+        "--compile-commands-dir=/Users/sandisunandar/Project/IoT/soundboz/.cache/clangd"
+    ]
+}
