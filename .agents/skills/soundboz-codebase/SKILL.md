@@ -29,7 +29,7 @@ Compact reference for working on the SoundBoz IoT firmware without re-scanning t
 | `platformio.ini` | Target board (`esp32-c3-devkitm-1`), `partitions_custom.csv`, LittleFS, build flags (`-O1`, USB CDC), `lib_deps` |
 | `partitions_custom.csv` | Custom flash layout: `factory` `1.625 MB`, `spiffs` `2.31 MB` |
 | `src/main.cpp` | Entry point: `setup()` runs Serial, `initWiFi()`, `initAudio()`, `initMQTT()`; `loop()` runs `checkWiFiConnection()`, `checkMQTTConnection()`, `delay(10)` |
-| `include/config.h` | Non-secret constants: Serial baud, WiFi interval, MQTT port/client ID/topics/buffer size (`512`), MAX98357A pins & audio limits |
+| `include/config.h` | Non-secret constants: Serial baud, WiFi interval, MQTT port/client ID/topics/buffer size (`512`), MAX98357A pins, `AUDIO_OUTPUT_SOURCE` selector (`MP3`/`TTS`/`BOTH`), & audio limits |
 | `include/secrets.example.h` | Credential template for `WIFI_*` and `MQTT_*`; actual `include/secrets.h` is gitignored |
 | `lib/wifi_manager/` | STA WiFi connect (`initWiFi` blocking on boot) with `WiFi.setSleep(true)` + `WIFI_POWER_8_5dBm`, periodic RSSI check & reconnect (`10s`) |
 | `lib/audio_manager/` | MAX98357A I2S driver (`ESP_I2S`), beep generator, HTTP chunked-aware fetcher with Dynamic WiFi Sleep, Helix MP3 decoder (`<mp3dec.h>`), Google TTS, and FreeRTOS `audioQueue`/`audioTask` |
@@ -56,8 +56,8 @@ Compact reference for working on the SoundBoz IoT firmware without re-scanning t
        "url": "soundboz.sunandar.web.id/soundboz/001.mp3"
      }
      ```
-     - Playback order when multiple fields are present: optional `"beep"` (`true` or `{"freq":1000,"ms":200}`), then `"url"` (MP3 intro/jingle), then `"text"` (Google TTS, optional `"lang"`, default `"id"`).
-     - `"url"` accepts `http://host[:port]/path`, scheme-less `host/path`, or relative `/path` (defaults to `AUDIO_DEFAULT_MP3_HOST`).
+     - Playback source is controlled by `AUDIO_OUTPUT_SOURCE` in `include/config.h`: `AUDIO_SOURCE_MP3` (`url` only), `AUDIO_SOURCE_TTS` (`text` only), or `AUDIO_SOURCE_BOTH` (`url` then `text`). Optional `"beep"` (`true` or `{"freq":1000,"ms":200}`) always runs when present; `"lang"` defaults to `"id"`.
+     - `"url"` accepts `http://host[:port]/path`, scheme-less `host/path`, or relative `/path` (defaults to `AUDIO_DEFAULT_MP3_HOST`, currently `file-dev.sunandar.web.id`).
      - `"rp"` (string or number) is logged to Serial.
 
 ## Gotchas & Conventions

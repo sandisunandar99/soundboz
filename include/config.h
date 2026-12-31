@@ -25,3 +25,14 @@
 #define AUDIO_HTTP_TIMEOUT_MS 10000
 #define AUDIO_TTS_HOST "translate.google.com"
 #define AUDIO_DEFAULT_MP3_HOST "file-dev.sunandar.web.id"
+
+// Selector sumber output suara saat menerima JSON command MQTT:
+//   AUDIO_SOURCE_MP3  -> hanya putar field "url" (MP3 dari server)
+//   AUDIO_SOURCE_TTS  -> hanya putar field "text" (Google TTS)
+//   AUDIO_SOURCE_BOTH -> putar "url" dulu lalu lanjut "text"
+#define AUDIO_SOURCE_MP3  1
+#define AUDIO_SOURCE_TTS  2
+#define AUDIO_SOURCE_BOTH 3
+
+#define AUDIO_OUTPUT_SOURCE AUDIO_SOURCE_MP3
+
